@@ -133,6 +133,33 @@ SilverStripe\Admin\LeftAndMain:
 
 groups opened by hand stay open, several at once, and are remembered in the browser's `localStorage` between page loads (if storage is unavailable they last until the next page load).
 
+### The group in the page title
+
+```yaml
+SilverStripe\Admin\LeftAndMain:
+  menu_groups_group_in_title: true
+```
+
+names the open section's group above its title in the page header (`Selling / To review`), so where you are in the menu shows on the page too.
+
+### Colours
+
+The sidebar is drawn from CSS custom properties set on `.cms-menu`, so a site changes its brand colour or adds a dark theme by setting them, without fighting the package's selectors:
+
+```css
+.cms .cms-menu {
+    --gcms-accent: #6b3fa0;        /* the current section's pill, the active group's title */
+    --gcms-accent-text: #fff;
+}
+html.dark .cms .cms-menu {
+    --gcms-bg: #191d21; --gcms-text: #dde3ea; --gcms-muted: #929dab; --gcms-line: #3d434d;
+    --gcms-hover: rgba(255,255,255,.06); --gcms-accent-soft: rgba(108,180,245,.14);
+    --gcms-badge-bg: rgba(255,255,255,.12); --gcms-badge-text: #dde3ea;
+}
+```
+
+`--gcms-bg`, `--gcms-text`, `--gcms-muted`, `--gcms-line`, `--gcms-hover`, `--gcms-accent`, `--gcms-accent-text`, `--gcms-accent-soft`, `--gcms-badge-bg`, `--gcms-badge-text` and `--gcms-alert` are the whole set.
+
 ## How it works
 
 - **`GroupedCMSMenu`** extends `LeftAndMain` and adds `GroupedMainMenu()` / `BrandedMainMenu()` methods
@@ -141,6 +168,19 @@ groups opened by hand stay open, several at once, and are remembered in the brow
 - Single-item groups (or ungrouped items) render as normal flat rows
 - The JS (`cms-menu.js`) keeps the open/active state in sync across PJAX navigations, opens and closes a group when its header is clicked, and (with `menu_groups_remember_open`) remembers groups opened by hand
 - `menu_badge()` counts are summed onto closed group headers
+
+## Upgrading to 1.2
+
+1.2 redraws the sidebar so the current place is obvious:
+
+- The current section is a filled pill in the accent colour, whether it is a top-level entry, a group's entry or an icon in the collapsed rail. Before, it was a faint tint on a faint background.
+- The group holding it shows its title, icon and guide line in the accent colour, with a soft fill while the group is closed. Groups that are merely open (with `menu_groups_remember_open`) stay plain, so open and active no longer look alike.
+- A group's entries hang off a guide line under the group's icon instead of sitting in a white box.
+- Rows are one flex line (icon, title, count, chevron) instead of absolutely placed icons. Titles no longer wrap: a long one ends in "…" and its full text is the tooltip. Rows are 38px (34px for entries) instead of about 50px, so a long menu fits a laptop screen; on a phone they stay 44px or more to tap.
+- The JS keeps the active group's `current` class right after PJAX navigation, and scrolls the current entry into view when the menu is longer than the window.
+- Fix: a `menu_badge()` on a section no longer raises "Indirect modification of overloaded property" (a fatal error page in dev mode), from passing the menu item's `Code` by reference to `updateMenuBadge`.
+
+If your site restyled the menu with its own selectors, move those colours to the tokens above.
 
 ## Upgrading from 1.0
 
@@ -152,4 +192,4 @@ Nothing changes unless you opt in, except these fixes:
 - A group title is made safe for its HTML id and translation key: `Music & art` becomes `Music_art` (`GroupedCmsMenuLabel.Music_art`). A title of letters, digits, `_` and `-`, with spaces as before, keeps its key.
 - The group header links to its first item in the configured order.
 - The chevron uses the icon font's `font-icon-right-open` and turns down when open, instead of swapping glyphs by `content`.
-- The expanded sidebar's fixed 18.4rem width applies from 768px up; below that the CMS's own drawer width is used.
+- The expanded sidebar's fixed width (240px since 1.2) applies from 768px up; below that the CMS's own drawer width is used.

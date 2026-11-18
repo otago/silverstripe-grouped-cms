@@ -9,6 +9,7 @@
   // ── Options (data attributes on the menu <ul>, set from YAML config) ──────
   // data-segment-matching: a link matches the current URL only on a "/" boundary.
   // data-remember-open:    groups opened by hand stay open and are remembered.
+  // data-group-in-title:   the open section's group is named above its title in the page header.
 
   function menuOption($menu, name) {
     return $menu.first().attr('data-' + name) === '1';
@@ -79,11 +80,13 @@
     var pathname = window.location.pathname;
     var bestLen = 0;
 
-    // Pass 1: check SS-managed .current on the group element.
+    // Pass 1: SS-managed .current on a group (or one of its entries): the fallback when no
+    // link matches the URL.
+    var ssGroup = null;
     $groups.each(function () {
       var $g = $(this);
       if ($g.hasClass('current') || $g.find('.branded-menu__list-item.current').length) {
-        activeGroup = this;
+        ssGroup = this;
         return false;
       }
     });
@@ -114,13 +117,22 @@
             if (pathMatches(pathname, linkPath, segmentMatching) && linkPath.length > bestLen) {
               bestLen = linkPath.length;
               activeChild = $item[0];
-              if (!activeGroup) {
-                activeGroup = $(link).closest('.branded-menu__list-item--children')[0];
-              }
+              activeGroup = $(link).closest('.branded-menu__list-item--children')[0];
             }
           });
         });
     });
+
+    // A top-level entry that is current (SS marks it) means no group holds the page.
+    var topCurrent = $menu.children('.branded-menu__list-item.current').not('.branded-menu__list-item--children').length > 0;
+    if (!activeGroup && !topCurrent) activeGroup = ssGroup;
+
+    // The group holding the page carries .current (the accent); SS does not move it on PJAX.
+    if (bestLen > 0 || topCurrent) {
+      $groups.each(function () {
+        $(this).toggleClass('current', this === activeGroup);
+      });
+    }
 
     // Sync accordion open state: the active group is open. Without remember-open the
     // others close (an accordion); with it, groups opened by hand stay as they were.
@@ -142,6 +154,42 @@
       if (activeChild) {
         $(activeChild).addClass('current');
       }
+    }
+
+    if (menuOption($menu, 'group-in-title')) {
+      showGroupInTitle(activeGroup ? $(activeGroup).children('a').first().find('.text').first().text().trim() : '');
+    }
+    revealCurrent($menu);
+  }
+
+  // ── The group's name above the section's title, in the page header ────────
+  // The header is the section's own CMSBreadcrumbs; PJAX replaces it, and every PJAX load
+  // runs a sync, so the name is put back each time.
+  function showGroupInTitle(label) {
+    $('.cms-content .cms-content-header .breadcrumbs-wrapper').each(function () {
+      var $w = $(this);
+      $w.children('.grouped-cms-crumb, .grouped-cms-sep').remove();
+      if (!label) return;
+      var $first = $w.children('.crumb').first();
+      if ($first.length && $first.text().trim() === label) return;
+      $w.prepend(
+        $('<span class="crumb grouped-cms-crumb"></span>').text(label),
+        $('<span class="sep grouped-cms-sep">/</span>')
+      );
+    });
+  }
+
+  // ── Keep the current entry in view when the menu is longer than the screen ─
+  var _revealed = false;
+  function revealCurrent($menu) {
+    if (_revealed) return;
+    var cur = $menu.find('.branded-menu__list-item.current > a').last()[0];
+    var scroller = $menu.closest('.cms-panel-content')[0] || $menu[0];
+    if (!cur || !scroller) return;
+    _revealed = true;
+    var top = cur.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    if (top < 0 || top > scroller.clientHeight - 48) {
+      scroller.scrollTop += top - scroller.clientHeight / 3;
     }
   }
 

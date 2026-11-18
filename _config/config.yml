@@ -10,3 +10,4 @@ SilverStripe\Admin\LeftAndMain:
   menu_groups_also_active_for: []
   menu_groups_segment_matching: false
   menu_groups_remember_open: false
+  menu_groups_group_in_title: false

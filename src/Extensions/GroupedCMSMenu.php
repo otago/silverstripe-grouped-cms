@@ -26,6 +26,7 @@ class GroupedCMSMenu extends Extension
         'menu_groups_also_active_for',
         'menu_groups_segment_matching',
         'menu_groups_remember_open',
+        'menu_groups_group_in_title',
     ];
 
     /**
@@ -64,6 +65,12 @@ class GroupedCMSMenu extends Extension
      */
     private static $menu_groups_remember_open = false;
 
+    /**
+     * When true, the page header names the group of the open section above its title
+     * ("Social & newsletter / Videos"), so the place in the menu shows on the page too.
+     */
+    private static $menu_groups_group_in_title = false;
+
     public function onAfterInit(): void
     {
         Requirements::css('otago/silverstripe-grouped-cms: client/cms-theme.css');
@@ -90,6 +97,9 @@ class GroupedCMSMenu extends Extension
         }
         if ($config->get('menu_groups_remember_open')) {
             $attributes[] = 'data-remember-open="1"';
+        }
+        if ($config->get('menu_groups_group_in_title')) {
+            $attributes[] = 'data-group-in-title="1"';
         }
 
         return DBField::create_field('HTMLFragment', implode(' ', $attributes));
@@ -289,7 +299,11 @@ class GroupedCMSMenu extends Extension
                 $badge = null;
             }
         }
-        $this->owner->extend('updateMenuBadge', $badge, $item->Code);
+        // extend() takes its arguments by reference, so pass a plain copy of the code: passing the
+        // ArrayData property itself raises "Indirect modification of overloaded property" (a fatal
+        // error page in dev mode).
+        $code = (string) $item->Code;
+        $this->owner->extend('updateMenuBadge', $badge, $code);
 
         $tone = '';
         if (is_array($badge)) {

@@ -1,194 +1,447 @@
+/*
+ * silverstripe-grouped-cms: the sidebar.
+ *
+ * Every colour is a custom property on .cms-menu, so a site restyles the menu (a brand colour,
+ * a dark theme) by setting the tokens, not by out-specifying these rules:
+ *
+ *   --gcms-bg            the rail                    --gcms-hover        a row under the pointer
+ *   --gcms-text          an entry                    --gcms-muted        icons, chevrons
+ *   --gcms-line          dividers, the child guide   --gcms-accent       "you are here"
+ *   --gcms-accent-text   text on the accent          --gcms-accent-soft  a closed group holding it
+ *   --gcms-badge-bg      a count                     --gcms-badge-text
+ *   --gcms-alert         an alert count
+ *
+ * What it shows (1.2.0):
+ *   - the current section is a filled pill in the accent colour, wherever it is: a top-level
+ *     entry, a group's child, or an icon in the collapsed rail;
+ *   - the group that holds it has its title, icon and guide line in the accent colour, and a
+ *     soft accent fill while that group is closed, so a glance down the rail finds it;
+ *   - a group's entries hang off a guide line under the group's icon, so what belongs to what
+ *     is plain;
+ *   - rows are a flex line (icon, title, count, chevron); titles never wrap (they end in "…" and
+ *     the full title is the tooltip), so the whole menu fits a laptop screen.
+ */
+
+.cms .cms-menu {
+    --gcms-bg: #eef2f6;
+    --gcms-text: #24344b;
+    --gcms-muted: #5b6b82;
+    --gcms-line: rgba(36, 52, 75, 0.14);
+    --gcms-hover: rgba(36, 52, 75, 0.07);
+    --gcms-accent: #0a5fb4;
+    --gcms-accent-text: #ffffff;
+    --gcms-accent-soft: rgba(10, 95, 180, 0.1);
+    --gcms-badge-bg: rgba(36, 52, 75, 0.12);
+    --gcms-badge-text: #24344b;
+    --gcms-alert: #d1242f;
+    background: var(--gcms-bg);
+}
+
 .cms .branded-menu {
-    font-family:
-        -apple-system,
-        BlinkMacSystemFont,
-        Segoe UI,
-        Roboto,
-        Oxygen-Sans,
-        Ubuntu,
-        Cantarell,
-        Helvetica Neue,
-        sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 }
-.cms .branded-menu--child {
-    display: none;
-    padding-left: 0;
+.cms .cms-menu .cms-panel-content,
+.cms .cms-menu__list.branded-menu {
+    background: var(--gcms-bg);
+    box-shadow: none;
 }
-.cms .branded-menu--child a {
-    font-size: 14px !important;
-    height: auto !important;
-    padding: 1rem 2rem 1rem 2.5rem !important;
-}
-.cms .branded-menu--child .menu__icon {
-    left: 40px;
-    left: 2.5rem;
+.cms .cms-menu__list.branded-menu {
+    padding: 6px 0 10px;
 }
 .cms .branded-menu__list-item {
     list-style: none;
+    background: transparent !important;
+    border: 0 !important;
 }
-.cms .branded-menu__list-item--children > a:first-child {
-    padding: 1rem 3rem 1rem 2rem;
+
+/* ================================================================
+   ROWS: one flex line each (icon, title, count, chevron)
+   ================================================================ */
+.cms .cms-menu .branded-menu__list-item > a {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
     position: relative;
+    min-height: 38px !important;
+    height: auto !important;
+    margin: 1px 8px;
+    padding: 0 10px 0 12px !important;
+    border-radius: 8px;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--gcms-text) !important;
+    font-size: 14px !important;
+    line-height: 1.25;
+    transition: background-color 0.12s ease, color 0.12s ease;
 }
-.cms .branded-menu__list-item > a {
-    padding: 1rem 2rem;
-    font-size: 14px;
+.cms .cms-menu .branded-menu__list-item > a:hover {
+    background: var(--gcms-hover) !important;
 }
-.cms .branded-menu__list-item li a {
-    min-height: 0;
+.cms .cms-menu .branded-menu__list-item > a:focus-visible {
+    outline: 2px solid var(--gcms-accent);
+    outline-offset: -2px;
 }
-.cms .branded-menu__list-item .text {
-    margin-left: 2.5rem !important;
+
+/* The icon sits in the line, not absolutely */
+.cms .cms-menu .branded-menu .menu__icon {
+    position: static !important;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    margin: 0 !important;
+    transform: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0;
+    line-height: 1;
+    color: var(--gcms-muted);
+    transition: color 0.12s ease, transform 0.18s ease;
 }
-@media (max-width: 767px) {
-    .cms .branded-menu__list-item .text {
-        margin-left: 38px !important;
-    }
+.cms .cms-menu .branded-menu .menu__icon::before {
+    font-size: 18px;
+    color: currentColor;
 }
+.cms .cms-menu .branded-menu .menu__icon.fa::before,
+.cms .cms-menu .branded-menu .menu__icon.fab::before,
+.cms .cms-menu .branded-menu .menu__icon.fal::before,
+.cms .cms-menu .branded-menu .menu__icon.far::before,
+.cms .cms-menu .branded-menu .menu__icon.fas::before {
+    font-size: 16px;
+}
+.cms .cms-menu .branded-menu .menu__icon--image {
+    background-repeat: no-repeat;
+    background-position: 50%;
+}
+
+/* The title takes the room left and never wraps */
+.cms .cms-menu .branded-menu__list-item > a .text {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The chevron of a group */
+.cms .cms-menu .branded-menu .menu__icon--chevron {
+    flex: 0 0 16px;
+    width: 16px;
+    opacity: 0.8;
+}
+.cms .cms-menu .branded-menu .menu__icon--chevron::before {
+    font-size: 13px;
+}
+.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children.opened > a .menu__icon--chevron {
+    transform: rotate(90deg) !important;
+}
+
+/* ================================================================
+   GROUPS
+   ================================================================ */
+.cms .cms-menu .branded-menu__list-item--children > a:first-child {
+    cursor: pointer;
+}
+.cms .cms-menu .branded-menu > .branded-menu__list-item > a > .text {
+    font-weight: 600;
+}
+/* The CMS's own expand button would sit on top of the row */
 .cms .branded-menu__list-item .toggle-children {
     float: none;
     position: absolute;
-    padding: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
     height: 100%;
+    padding: 0;
 }
 .cms .branded-menu__list-item .toggle-children-icon {
     display: none !important;
 }
-.cms .branded-menu .branded-menu__list-item--children.opened > a:focus,
-.cms .branded-menu .branded-menu__list-item--children > a:focus {
-    background: transparent none !important;
+
+/* A group's entries hang off a guide line under the group's icon */
+.cms .branded-menu--child {
+    display: none;
+    margin: 0 0 4px 30px !important;
+    padding: 1px 0 !important;
+    border-left: 1px solid var(--gcms-line);
+    background: transparent !important;
 }
-.cms .cms-menu__list li.current > a .toggle-children .toggle-children-icon {
-    width: 11px;
-    height: 11px;
-    background: none;
+.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children > .branded-menu--child {
+    display: none !important;
 }
-.cms-login-status .cms-login-status__profile-link {
-    padding-left: 2rem;
+.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children.opened > .branded-menu--child {
+    display: block !important;
 }
-.cms-login-status .cms-login-status__profile-link i {
-    margin: 0;
-    font-size: 0;
-    left: 32px;
-    left: 2rem;
-    top: 50%;
-    -webkit-transform: translate3d(0, -50%, 0);
-    transform: translate3d(0, -50%, 0);
-    line-height: 1;
+.cms .cms-menu .branded-menu--child .branded-menu__list-item > a {
+    min-height: 34px !important;
+    margin: 1px 8px 1px 6px;
+    padding: 0 10px !important;
+    gap: 9px;
+    font-size: 13.5px !important;
+    font-weight: 400;
 }
-.cms-login-status__profile-link i:before {
-    font-size: 24px;
-    font-size: 1.5rem;
+.cms .cms-menu .branded-menu--child .menu__icon {
+    flex-basis: 16px;
+    width: 16px;
+    height: 16px;
 }
-.cms-login-status .cms-login-status__profile-link span {
-    font-family:
-        -apple-system,
-        BlinkMacSystemFont,
-        Segoe UI,
-        Roboto,
-        Oxygen-Sans,
-        Ubuntu,
-        Cantarell,
-        Helvetica Neue,
-        sans-serif;
-    padding-left: 2.5rem;
+.cms .cms-menu .branded-menu--child .menu__icon::before {
+    font-size: 15px;
+}
+
+/* ================================================================
+   YOU ARE HERE
+   ================================================================ */
+
+/* The current section: a filled pill, top level or inside a group */
+.cms .cms-menu .branded-menu > .branded-menu__list-item.current:not(.branded-menu__list-item--children) > a,
+.cms .cms-menu .branded-menu--child .branded-menu__list-item.current > a {
+    background: var(--gcms-accent) !important;
+    color: var(--gcms-accent-text) !important;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(10, 40, 80, 0.2) !important;
+}
+.cms .cms-menu .branded-menu > .branded-menu__list-item.current:not(.branded-menu__list-item--children) > a .menu__icon,
+.cms .cms-menu .branded-menu--child .branded-menu__list-item.current > a .menu__icon {
+    color: var(--gcms-accent-text);
+}
+
+/* The group holding it: title, icon and guide line in the accent; a soft fill while it is closed */
+.cms .cms-menu .branded-menu__list-item--children.current > a:first-child,
+.cms .cms-menu .branded-menu__list-item--children.current > a:first-child .menu__icon {
+    color: var(--gcms-accent) !important;
+}
+.cms .cms-menu .branded-menu__list-item--children.current:not(.opened) > a:first-child {
+    background: var(--gcms-accent-soft) !important;
+}
+.cms .cms-menu .branded-menu__list-item--children.current > .branded-menu--child {
+    border-left-color: var(--gcms-accent);
+}
+
+/* The CMS's own markers for these states, which these replace */
+.cms .cms-menu__list .opened {
+    border-left: 0 !important;
+}
+.cms .cms-menu__list li.current li {
+    background: transparent !important;
+}
+
+/* ================================================================
+   COUNTS: menu_badge(), summed on a closed group
+   ================================================================ */
+.cms .cms-menu .branded-menu__badge {
+    flex: 0 0 auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: var(--gcms-badge-bg);
+    color: var(--gcms-badge-text);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    box-sizing: border-box;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+.cms .cms-menu .branded-menu__badge--alert {
+    background: var(--gcms-alert);
+    color: #fff;
+}
+.cms .cms-menu .branded-menu__badge--info {
+    background: var(--gcms-accent);
+    color: var(--gcms-accent-text);
+}
+/* On the current pill a count reads white on the accent */
+.cms .cms-menu .branded-menu__list-item.current:not(.branded-menu__list-item--children) > a .branded-menu__badge:not(.branded-menu__badge--alert) {
+    background: rgba(255, 255, 255, 0.25);
+    color: var(--gcms-accent-text);
+}
+/* An open group shows its entries' own counts, so the total goes */
+.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children.opened > a:first-child .branded-menu__badge {
+    display: none;
+}
+
+/* ================================================================
+   HEADINGS AND DIVIDERS: `heading:` / `divider:` on a group
+   ================================================================ */
+.cms .branded-menu > .branded-menu__list-item--divider {
+    border-top: 1px solid var(--gcms-line) !important;
+    margin-top: 8px;
+    padding-top: 8px;
+}
+.cms .branded-menu > .branded-menu__list-item[data-menu-heading]::before {
+    content: attr(data-menu-heading);
+    display: block;
+    padding: 4px 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--gcms-muted);
+}
+.cms .cms-menu.collapsed .branded-menu > .branded-menu__list-item[data-menu-heading]::before {
+    display: none;
+}
+
+/* ================================================================
+   THE TOP: site name and who is signed in
+   ================================================================ */
+@media (min-width: 768px) {
+    .cms .cms-menu {
+        width: 240px !important;
+    }
+    .cms .cms-menu.collapsed {
+        width: 60px !important;
+    }
+}
+@media (min-width: 768px) {
+    .cms .cms-menu:not(.collapsed) .cms-sitename {
+        justify-content: flex-start;
+        padding: 0 20px;
+    }
+}
+.cms .cms-sitename {
+    height: 52px;
+}
+.cms .cms-sitename__title {
+    margin: 0 !important;
+    padding: 0;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+}
+.cms .cms-sitename .logo {
+    flex: 1 0 0;
 }
 .cms-logo {
     display: block;
     text-align: center;
     padding: 0;
-    -webkit-box-flex: 1;
-    -ms-flex: 1 0 0px;
     flex: 1 0 0;
 }
 .cms-logo > img {
     max-width: 100%;
     height: auto;
 }
-@media (min-width: 768px) {
-    .cms .cms-menu {
-        width: 294.4px !important;
-        width: 18.4rem !important;
-    }
-}
-.cms .cms-menu.collapsed {
-    width: 60px !important;
-}
-.cms .cms-menu__header {
-    border-right: 1px solid !important;
-}
 .cms .cms-panel-toggle .sticky-toggle {
     display: none !important;
 }
-.cms .cms-sitename {
-    font-family:
-        -apple-system,
-        BlinkMacSystemFont,
-        Segoe UI,
-        Roboto,
-        Oxygen-Sans,
-        Ubuntu,
-        Cantarell,
-        Helvetica Neue,
-        sans-serif;
-    padding: 2rem;
-    height: auto;
-}
-.cms .cms-sitename__title {
-    padding: 0;
-    margin: 0;
-}
-.cms .cms-sitename .logo {
-    -webkit-box-flex: 1;
-    -ms-flex: 1 0 0px;
-    flex: 1 0 0;
-}
-@-webkit-keyframes infinite-spinning {
-    0% {
-        -webkit-transform: translate3d(-50%, -50%, 0) rotate(0deg);
-        transform: translate3d(-50%, -50%, 0) rotate(0deg);
+
+/* ================================================================
+   COLLAPSED: an icon rail (desktop only; the CMS's base font is 13px, so px throughout)
+   ================================================================ */
+@media (min-width: 768px) {
+    .cms .cms-menu.collapsed .branded-menu--child {
+        display: none !important;
     }
+    /* A "Main" group listed first shows its entries directly in the rail */
+    .cms .cms-menu.collapsed .branded-menu > .branded-menu__list-item--children:first-child > .branded-menu--child {
+        display: block !important;
+        margin: 0 !important;
+        border: 0;
+    }
+    .cms .cms-menu.collapsed .branded-menu > .branded-menu__list-item--children:first-child > a:first-child {
+        display: none !important;
+    }
+    .cms .cms-menu.collapsed .branded-menu__list-item .text,
+    .cms .cms-menu.collapsed .menu__icon--chevron {
+        display: none !important;
+    }
+    .cms .cms-menu.collapsed .branded-menu__list-item > a {
+        justify-content: center;
+        width: 44px;
+        min-height: 40px !important;
+        margin: 2px 8px;
+        padding: 0 !important;
+    }
+    /* In the rail, the entry holding the current page is the "you are here" */
+    .cms .cms-menu.collapsed .branded-menu > .branded-menu__list-item.current > a {
+        background: var(--gcms-accent) !important;
+        color: var(--gcms-accent-text) !important;
+    }
+    .cms .cms-menu.collapsed .branded-menu > .branded-menu__list-item.current > a .menu__icon {
+        color: var(--gcms-accent-text) !important;
+    }
+    .cms .cms-menu.collapsed .branded-menu__badge {
+        position: absolute;
+        top: 1px;
+        right: -2px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        font-size: 10px;
+        line-height: 16px;
+    }
+    /* A small dot marks the groups that open in the full menu */
+    .cms .cms-menu.collapsed .branded-menu > .branded-menu__list-item--children:not(:first-child) > a::after {
+        content: "";
+        position: absolute;
+        bottom: 6px;
+        right: 6px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.35;
+        pointer-events: none;
+    }
+}
+
+/* ================================================================
+   PHONE: the CMS turns the menu into a drawer below 768px
+   ================================================================ */
+@media (max-width: 767.98px) {
+    .cms .cms-menu .branded-menu__list-item > a {
+        min-height: 46px !important;
+        font-size: 15px !important;
+    }
+    .cms .cms-menu .branded-menu--child .branded-menu__list-item > a {
+        min-height: 44px !important;
+        font-size: 14.5px !important;
+    }
+}
+
+/* ================================================================
+   THE PAGE HEADER: the group's name above the section's title
+   (menu_groups_group_in_title; cms-menu.js adds it)
+   ================================================================ */
+.breadcrumbs-wrapper .grouped-cms-crumb {
+    color: #5b6b82;
+}
+.breadcrumbs-wrapper .grouped-cms-sep {
+    margin: 0 5px;
+    color: #8a97a8;
+}
+
+/* ================================================================
+   LOADING: a plain spinner in the accent colour
+   ================================================================ */
+@keyframes gcms-spin {
     to {
-        -webkit-transform: translate3d(-50%, -50%, 0) rotate(1turn);
-        transform: translate3d(-50%, -50%, 0) rotate(1turn);
-    }
-}
-@keyframes infinite-spinning {
-    0% {
-        -webkit-transform: translate3d(-50%, -50%, 0) rotate(0deg);
-        transform: translate3d(-50%, -50%, 0) rotate(0deg);
-    }
-    to {
-        -webkit-transform: translate3d(-50%, -50%, 0) rotate(1turn);
         transform: translate3d(-50%, -50%, 0) rotate(1turn);
     }
 }
 .ss-loading-screen .loading-logo {
     background: transparent none;
 }
-.ss-loading-screen .loading-logo:after {
+.ss-loading-screen .loading-logo::after,
+.cms-content-loading-spinner::after {
     position: absolute;
-    content: '';
+    content: "";
     display: block;
-    width: 48px;
-    width: 3rem;
-    height: 48px;
-    height: 3rem;
-    background: transparent none;
-    border: 2px solid rgba(0, 0, 0, 0.04);
-    border-top-color: #0071c4 !important;
+    width: 44px;
+    height: 44px;
+    border: 3px solid rgba(0, 0, 0, 0.06);
+    border-top-color: #0a5fb4;
     border-radius: 50%;
     top: 50%;
     left: 50%;
-    -webkit-transform: translate3d(-50%, -50%, 0);
     transform: translate3d(-50%, -50%, 0);
-    -webkit-animation: infinite-spinning 0.8s linear infinite;
-    animation: infinite-spinning 0.8s linear infinite;
+    animation: gcms-spin 0.8s linear infinite;
 }
 .ss-loading-screen .loading-logo .loading-animation {
     display: none !important;
@@ -196,403 +449,7 @@
 .cms-content-loading-spinner {
     background-image: none;
 }
-.cms-content-loading-spinner:after {
-    position: absolute;
-    content: '';
-    display: block;
-    width: 48px;
-    width: 3rem;
-    height: 48px;
-    height: 3rem;
-    background: transparent none;
-    border: 2px solid rgba(0, 0, 0, 0.04);
-    border-top-color: #0071c4 !important;
-    border-radius: 50%;
-    top: 50%;
-    left: 50%;
-    -webkit-transform: translate3d(-50%, -50%, 0);
-    transform: translate3d(-50%, -50%, 0);
-    -webkit-animation: infinite-spinning 0.8s linear infinite;
-    animation: infinite-spinning 0.8s linear infinite;
-}
-.cms .menu__icon {
-    color: currentColor;
-    font-size: 0;
-    margin-top: 0;
-    top: 50%;
-    left: 32px;
-    left: 2rem;
-    -webkit-transform: translate3d(0, -50%, 0);
-    transform: translate3d(0, -50%, 0);
-    line-height: 1;
-    width: 24px;
-    width: 1.5rem;
-    height: 24px;
-    height: 1.5rem;
-    display: -webkit-box;
-    display: -ms-flexbox;
-    display: flex;
-    -webkit-box-align: center;
-    -ms-flex-align: center;
-    align-items: center;
-    -webkit-box-pack: center;
-    -ms-flex-pack: center;
-    justify-content: center;
-    text-align: center;
-}
-.cms .menu__icon--image {
-    background-repeat: no-repeat;
-    background-position: 50%;
-}
-.cms .menu__icon--chevron {
-    right: 16px;
-    right: 1rem;
-    left: auto;
-}
-.cms .menu__icon:before {
-    color: currentColor;
-    font-size: 24px;
-    font-size: 1.5rem;
-}
-.cms .menu__icon.fa:before,
-.cms .menu__icon.fab:before,
-.cms .menu__icon.fal:before,
-.cms .menu__icon.far:before,
-.cms .menu__icon.fas:before {
-    font-size: 20.8px;
-    font-size: 1.3rem;
-}
-.cms .sticky-status-indicator {
-    left: 26px;
-    -webkit-transform: translate3d(-50%, 0, 0);
-    transform: translate3d(-50%, 0, 0);
-}
-.cms .cms-menu.collapsed .sticky-status-indicator {
-    left: 20px;
-}
 .cms .sticky-toggle {
     position: relative;
     background-image: none;
-}
-.cms .sticky-toggle:after,
-.cms .sticky-toggle:before {
-    content: '';
-    display: block;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: transparent;
-    border: 1px solid;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    -webkit-transform: translate3d(-50%, -50%, 0);
-    transform: translate3d(-50%, -50%, 0);
-}
-.cms .sticky-toggle:before {
-    display: none;
-    width: 7px;
-    height: 7px;
-    background: currentColor;
-    border-width: 0;
-}
-.cms .sticky-toggle.active {
-    background-image: none;
-}
-.cms .sticky-toggle.active:before {
-    display: block;
-}
-/* ---- Accordion: expanded menu only ---- */
-
-/* Hide child lists and apply toggle behaviour only when the sidebar is expanded */
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children > .branded-menu--child {
-    display: none !important;
-}
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children.opened > .branded-menu--child {
-    display: block !important;
-}
-
-/* Chevron hidden in collapsed mode */
-.cms .cms-menu.collapsed .menu__icon--chevron {
-    display: none !important;
-}
-
-/* ================================================================
-   COLLAPSED SIDEBAR — icon-only rail
-   Base font-size is 13px, so rem values are small. Use px throughout.
-   .cms-menu.collapsed is 60px wide with overflow: hidden.
-   ================================================================ */
-
-/* Hide all child sublists; only the Main group's children are re-shown below */
-.cms .cms-menu.collapsed .branded-menu--child {
-    display: none !important;
-}
-
-/* Show the Main group's children (Pages, Files, …) — the top-level nav items */
-.cms
-    .cms-menu.collapsed
-    .branded-menu
-    > .branded-menu__list-item--children:first-child
-    > .branded-menu--child {
-    display: block !important;
-}
-
-/* Hide the redundant "Main" header link (its children are shown directly) */
-.cms
-    .cms-menu.collapsed
-    .branded-menu
-    > .branded-menu__list-item--children:first-child
-    > a:first-child {
-    display: none !important;
-}
-
-/* Hide text labels */
-.cms .cms-menu.collapsed .branded-menu__list-item .text {
-    display: none !important;
-}
-
-/* ---- Every nav row: 44 px tall, icon perfectly centred ---- */
-.cms .cms-menu.collapsed .branded-menu__list-item > a,
-.cms .cms-menu.collapsed .branded-menu__list-item--children > a:first-child,
-.cms .cms-menu.collapsed .branded-menu--child a {
-    display: block !important;
-    width: 60px !important;
-    height: 44px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    min-height: 0 !important;
-    position: relative !important;
-    box-sizing: border-box !important;
-    border-radius: 0 !important;
-    transition:
-        background 0.15s ease,
-        box-shadow 0.15s ease;
-}
-
-/* Icon: centred both axes inside the 44 px row.
-   Base transform is translate3d(0,-50%,0) — override to also shift left by 50%
-   so it lands at (30px, 22px) = perfectly centred in 60×44. */
-.cms .cms-menu.collapsed .menu__icon {
-    left: 50% !important;
-    transform: translate3d(-50%, -50%, 0) !important;
-}
-
-/* ---- Hover state ----
-   Nav background is rgb(233,240,244) — a light blue-grey.
-   White overlays are invisible; darken with a navy tint instead. */
-.cms .cms-menu.collapsed .branded-menu__list-item > a:hover,
-.cms .cms-menu.collapsed .branded-menu__list-item--children > a:first-child:hover {
-    background: rgba(0, 40, 80, 0.09) !important;
-}
-
-/* ---- Active / current item ----
-   White card fill pops off the light-grey nav background.
-   Primary-blue left bar (SS brand #0071c4) gives a clear anchor. */
-.cms .cms-menu.collapsed .branded-menu__list-item.current > a,
-.cms .cms-menu.collapsed .branded-menu__list-item.current > a:first-child {
-    background: rgba(255, 255, 255, 0.75) !important;
-    box-shadow: inset 3px 0 0 #0071c4 !important;
-}
-
-/* ---- Group-item indicator ----
-   A small dot in the lower-right corner of collapsible-group icons
-   signals "this expands when the sidebar is open". */
-.cms
-    .cms-menu.collapsed
-    .branded-menu
-    > .branded-menu__list-item--children:not(:first-child)
-    > a::after {
-    content: '';
-    position: absolute;
-    bottom: 9px;
-    right: 9px;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: rgba(67, 83, 109, 0.35);
-    pointer-events: none;
-}
-.cms
-    .cms-menu.collapsed
-    .branded-menu
-    > .branded-menu__list-item--children:not(:first-child)
-    > a:hover::after {
-    background: rgba(67, 83, 109, 0.55);
-}
-
-/* ---- Group separator: clear divider with breathing room ---- */
-.cms .cms-menu.collapsed .branded-menu > .branded-menu__list-item--children:nth-child(2) {
-    border-top: 1px solid rgba(0, 40, 80, 0.15);
-    margin-top: 6px;
-    padding-top: 6px;
-}
-
-/* ================================================================
-   EXPANDED SIDEBAR — full colour system (light-themed rail)
-   Rail background is a light blue-grey; accent blue is #0071c4.
-
-   Levels:
-     1. Top-level parent (inactive)  — rail bg, no decoration
-     2. Top-level parent (open)      — blue left bar + soft blue tint
-     3. Top-level parent (active)    — same as open + bold
-     4. Child container              — white card, clearly inset
-     5. Child item (inactive)        — inherits white card bg
-     6. Child item (hover)           — soft blue wash
-     7. Child item (active/current)  — blue left bar + blue tint + bold
-   ================================================================ */
-
-/* Chevron rotation */
-.cms .cms-menu:not(.collapsed) .menu__icon--chevron {
-    transition: transform 0.2s ease;
-}
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children.opened .menu__icon--chevron {
-    transform: translateY(-50%) rotate(90deg);
-}
-.cms
-    .cms-menu:not(.collapsed)
-    .branded-menu__list-item--children:not(.opened)
-    .menu__icon--chevron {
-    transform: translateY(-50%) rotate(0deg);
-}
-
-/* ── Level 1: top-level parent rows ── */
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children > a:first-child {
-    cursor: pointer;
-    transition: background 0.15s ease;
-}
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children > a:first-child .text {
-    font-weight: 600;
-}
-
-/* ── Level 2: open group ── */
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children.opened > a:first-child {
-    background: rgba(0, 113, 196, 0.09) !important;
-    box-shadow: inset 4px 0 0 #0071c4;
-}
-
-/* ── Level 3: active parent group (active page is inside this group) ── */
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children.current > a:first-child {
-    background: rgba(0, 113, 196, 0.09) !important;
-    box-shadow: inset 4px 0 0 #0071c4;
-}
-
-/* Top-level parent hover (when not open) */
-.cms
-    .cms-menu:not(.collapsed)
-    .branded-menu__list-item--children:not(.opened)
-    > a:first-child:hover {
-    background: rgba(0, 113, 196, 0.05) !important;
-}
-
-/* ── Level 4: child container — white card ── */
-.cms .cms-menu:not(.collapsed) .branded-menu--child {
-    background: rgba(255, 255, 255, 0.9);
-    transition: none;
-}
-
-/* ── Levels 5–7: child item rows ── */
-.cms .cms-menu:not(.collapsed) .branded-menu--child .branded-menu__list-item > a {
-    display: flex;
-    align-items: center;
-    transition: background 0.15s ease;
-}
-
-/* Level 6: child hover */
-.cms .cms-menu:not(.collapsed) .branded-menu--child .branded-menu__list-item > a:hover {
-    background: rgba(0, 113, 196, 0.07) !important;
-}
-
-/* Level 7: active child */
-.cms .cms-menu:not(.collapsed) .branded-menu--child .branded-menu__list-item.current > a {
-    background: rgba(0, 113, 196, 0.12) !important;
-    box-shadow: inset 4px 0 0 #0071c4;
-    font-weight: 600;
-}
-
-/* ================================================================
-   BADGES � a count beside an entry (menu_badge()), summed on its group
-   ================================================================ */
-.cms .branded-menu__badge {
-    position: absolute;
-    top: 50%;
-    right: 16px;
-    transform: translateY(-50%);
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 10px;
-    background: rgba(67, 83, 109, 0.14);
-    color: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 20px;
-    text-align: center;
-    box-sizing: border-box;
-    pointer-events: none;
-}
-.cms .branded-menu__badge--alert {
-    background: #da273b;
-    color: #fff;
-}
-.cms .branded-menu__badge--info {
-    background: #0071c4;
-    color: #fff;
-}
-/* A group header's badge sits left of its chevron */
-.cms .branded-menu__list-item--children > a:first-child .branded-menu__badge {
-    right: 44px;
-}
-/* An open group shows its children's own badges, so the total goes */
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item--children.opened > a:first-child .branded-menu__badge {
-    display: none;
-}
-.cms .branded-menu__list-item > a {
-    position: relative;
-}
-.cms .cms-menu:not(.collapsed) .branded-menu__list-item > a .text {
-    padding-right: 28px;
-}
-/* Icon rail: the badge becomes a small marker on the icon */
-.cms .cms-menu.collapsed .branded-menu__badge {
-    top: 6px;
-    right: 8px;
-    transform: none;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    font-size: 10px;
-    line-height: 16px;
-}
-
-/* ================================================================
-   HEADINGS AND DIVIDERS � `heading:` / `divider:` on a group
-   ================================================================ */
-.cms .branded-menu > .branded-menu__list-item--divider {
-    border-top: 1px solid rgba(0, 40, 80, 0.12);
-    margin-top: 6px;
-    padding-top: 6px;
-}
-.cms .branded-menu > .branded-menu__list-item[data-menu-heading]::before {
-    content: attr(data-menu-heading);
-    display: block;
-    padding: 6px 2rem 2px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.6;
-}
-.cms .cms-menu.collapsed .branded-menu > .branded-menu__list-item[data-menu-heading]::before {
-    display: none;
-}
-
-/* ================================================================
-   PHONE � the CMS turns the menu into a drawer below 768px
-   ================================================================ */
-@media (max-width: 767.98px) {
-    /* Bigger rows to tap; the drawer's width is the CMS's own */
-    .cms .branded-menu__list-item > a,
-    .cms .branded-menu--child a {
-        min-height: 48px;
-    }
 }
