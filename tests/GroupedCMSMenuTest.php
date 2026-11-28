@@ -174,6 +174,28 @@ class GroupedCMSMenuTest extends SapphireTest
         $this->assertSame(['Orders', 'Photos' => ['Shot list', 'Stock'], 'Shop'], $this->tree($menu)['Selling']);
     }
 
+    /** The open state is drawn by the server: closed (and aria-expanded false) unless it holds the page. */
+    public function testSubGroupRendersClosedUnlessCurrent(): void
+    {
+        GroupedCMSMenuTest_Admin::$current = 'A-ShotList';
+        $menu = $this->menu([
+            'Selling' => ['items' => [
+                ['Packs' => ['items' => ['A-Music', 'A-Sound']]],
+                ['Photos' => ['items' => ['A-Stock', 'A-ShotList']]],
+            ]],
+        ]);
+        $html = fn ($row) => (string) $row->renderWith('Otago\\GroupedCMS\\Includes\\SubGroup');
+        $packs = $html($this->row($menu, 'Packs'));
+        $photos = $html($this->row($menu, 'Photos'));
+        $this->assertMatchesRegularExpression('/<li class="[^"]*branded-menu__subgroup[^"]*"/', $packs);
+        $this->assertDoesNotMatchRegularExpression('/<li class="[^"]*\\bopened\\b/', $packs, 'a sub-group off the current chain is drawn closed');
+        $this->assertStringContainsString('aria-expanded="false"', $packs);
+        $this->assertStringContainsString('aria-controls="Menu-Selling__Packs-children"', $packs);
+        $this->assertMatchesRegularExpression('/<li class="[^"]*\\bcurrent\\b[^"]*\\bopened\\b/', $photos, 'the sub-group holding the page is drawn open');
+        $this->assertStringContainsString('aria-expanded="true"', $photos);
+        $this->assertStringContainsString('id="Menu-Selling__Photos-children"', $photos);
+    }
+
     public function testDepthThreeIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

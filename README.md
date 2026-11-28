@@ -2,7 +2,7 @@
 
 Collapsible grouped navigation menu for the SilverStripe CMS sidebar.
 
-Groups related admin sections under labelled, collapsible parent items with icons. When the sidebar is collapsed to icon-only mode, groups are shown as individual icon rows with their children visible on hover.
+Groups related admin sections under labelled, collapsible parent items with icons. When the sidebar is collapsed to icon-only mode, each group is one icon row that opens its first entry; a group listed first shows its entries (and its sub-groups' entries) directly in the rail.
 
 ## Requirements
 
@@ -165,7 +165,7 @@ SilverStripe\Admin\LeftAndMain:
 ```
 
 - A sub-group keeps its place in the group's order, and its entries keep theirs (or are sorted by title with `menu_groups_alphabetical_sorting`).
-- Its header is a quieter row (small capitals, a leading chevron) that opens and closes it, with `aria-expanded` and `aria-controls`. In the collapsed icon rail it opens its first entry.
+- It is drawn closed (›) unless it holds the current section (⌄) or, with `menu_groups_remember_open`, was left open by hand. Its header is a quieter row (small capitals, a leading chevron) that opens and closes it, with `aria-expanded` and `aria-controls`. In the collapsed icon rail it opens its first entry; in a group listed first, whose entries show in the rail, its entries show expanded.
 - Counts sum upwards: a sub-group's header shows its entries' total while it is closed, and the group's header shows everything beneath it. An `alert` tone carries up both levels.
 - The section you are in opens its sub-group and its group, and with `menu_groups_group_in_title` the page header names the whole chain (`Selling / Packs / Music packs`).
 - `menu_groups_hidden_items`, `menu_groups_also_active_for` and `menu_groups_segment_matching` work inside sub-groups, and `menu_groups_remember_open` remembers sub-groups too.

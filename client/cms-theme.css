@@ -302,6 +302,11 @@
     display: none;
     margin: 0 0 2px 16px !important;
 }
+/* Closed unless opened: the CMS's own `li.current ul { display: block }` would otherwise show every
+   sub-group of the group holding the page, so the closed state needs the same weight as the open one. */
+.cms .cms-menu .branded-menu__subgroup:not(.opened) > .branded-menu--grandchild {
+    display: none !important;
+}
 .cms .cms-menu:not(.collapsed) .branded-menu__subgroup.opened > .branded-menu--grandchild {
     display: block !important;
 }
