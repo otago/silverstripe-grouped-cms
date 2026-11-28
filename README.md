@@ -142,6 +142,38 @@ SilverStripe\Admin\LeftAndMain:
 
 names the open section's group above its title in the page header (`Selling / To review`), so where you are in the menu shows on the page too.
 
+### Sub-groups (1.3)
+
+A group's `items` can hold sub-groups beside plain menu codes, when a group has grown long or mixes kinds of thing:
+
+```yaml
+SilverStripe\Admin\LeftAndMain:
+  menu_groups:
+    Selling:
+      icon_class: font-icon-cart
+      items:
+        - App-Admins-ReviewAdmin
+        - Shop:
+            items:
+              - App-Admins-ShopBoardAdmin
+              - App-Admins-ShopOrderAdmin
+        - Packs:
+            icon_class: font-icon-p-gallery-alt   # optional; sub-groups are a label row by default
+            items:
+              - App-Admins-MusicPackAdmin
+              - App-Admins-SoundPackAdmin
+```
+
+- A sub-group keeps its place in the group's order, and its entries keep theirs (or are sorted by title with `menu_groups_alphabetical_sorting`).
+- Its header is a quieter row (small capitals, a leading chevron) that opens and closes it, with `aria-expanded` and `aria-controls`. In the collapsed icon rail it opens its first entry.
+- Counts sum upwards: a sub-group's header shows its entries' total while it is closed, and the group's header shows everything beneath it. An `alert` tone carries up both levels.
+- The section you are in opens its sub-group and its group, and with `menu_groups_group_in_title` the page header names the whole chain (`Selling / Packs / Music packs`).
+- `menu_groups_hidden_items`, `menu_groups_also_active_for` and `menu_groups_segment_matching` work inside sub-groups, and `menu_groups_remember_open` remembers sub-groups too.
+- A sub-group left with one visible entry is drawn as that entry, as a one-entry group is.
+- **One level only.** A sub-group's `items` must be menu codes; a sub-group inside a sub-group, or one without `items`, throws an `InvalidArgumentException` naming it, rather than drawing a menu nobody can use.
+
+A sub-group's translation key is `GroupedCmsMenuLabel.<Group>__<Sub>` (`Selling__Packs`).
+
 ### Colours
 
 The sidebar is drawn from CSS custom properties set on `.cms-menu`, so a site changes its brand colour or adds a dark theme by setting them, without fighting the package's selectors:
@@ -164,10 +196,34 @@ html.dark .cms .cms-menu {
 
 - **`GroupedCMSMenu`** extends `LeftAndMain` and adds `GroupedMainMenu()` / `BrandedMainMenu()` methods
 - The template `LeftAndMain_MenuList.ss` calls `$BrandedMainMenu` instead of `$MainMenu`
-- Items in multi-item groups render as collapsible parent rows with a child list
+- Items in multi-item groups render as collapsible parent rows with a child list; a sub-group renders as a collapsible row inside it (`templates/Otago/GroupedCMS/Includes/SubGroup.ss`)
 - Single-item groups (or ungrouped items) render as normal flat rows
 - The JS (`cms-menu.js`) keeps the open/active state in sync across PJAX navigations, opens and closes a group when its header is clicked, and (with `menu_groups_remember_open`) remembers groups opened by hand
 - `menu_badge()` counts are summed onto closed group headers
+
+## Changelog
+
+### 1.3.0
+- Sub-groups: one level of nesting inside a group, with counts and "you are here" carried up, remembered open state, the chain in the page title, and a clear error for deeper nesting or a sub-group without items.
+- PHPUnit tests (`tests/GroupedCMSMenuTest.php`).
+- A 1.2 configuration renders the same menu HTML, byte for byte.
+
+### 1.2.0
+The current place is obvious; colours are tokens; the badge notice fixed (see "Upgrading to 1.2").
+
+### 1.1.0
+Badges, hidden items, remembered open groups, segment matching; header click fixes.
+
+### 1.0.0
+First stable release.
+
+## Tests
+
+Run from a Silverstripe project that has this module installed:
+
+```bash
+vendor/bin/phpunit --bootstrap vendor/silverstripe/framework/tests/bootstrap.php vendor/otago/silverstripe-grouped-cms/tests
+```
 
 ## Upgrading to 1.2
 

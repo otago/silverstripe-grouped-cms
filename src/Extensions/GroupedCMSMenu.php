@@ -122,6 +122,9 @@ class GroupedCMSMenu extends Extension
         $menuSort = 0;
         $itemSort = 0;
 
+        // Sub-group settings, by group title then sub-group title.
+        $subGroups = [];
+
         foreach ($menus as $title => $settings) {
             $settings = (array) $settings;
             $children = array_key_exists('items', $settings) ? (array) $settings['items'] : [];
@@ -131,7 +134,24 @@ class GroupedCMSMenu extends Extension
 
             if (count($items)) {
                 foreach ($children as $key => $item) {
-                    if (is_numeric($key)) {
+                    if (is_numeric($key) && is_array($item)) {
+                        // A sub-group: `- Title: { icon_class: …, items: [ … ] }`. Its entries
+                        // share the sub-group's place in the group's order.
+                        foreach ($item as $subTitle => $subSettings) {
+                            $subCodes = static::subGroupItems((string) $title, (string) $subTitle, $subSettings);
+                            $subGroups[$title][$subTitle] = (array) $subSettings;
+                            $subSort = 0;
+                            foreach ($subCodes as $code) {
+                                $itemsToGroup[$code] = [
+                                    'Group'     => $title,
+                                    'Priority'  => $priority !== null ? $priority : $menuSort,
+                                    'SortOrder' => $itemSort,
+                                    'SubGroup'  => (string) $subTitle,
+                                    'SubSort'   => $subSort++,
+                                ];
+                            }
+                        }
+                    } elseif (is_numeric($key)) {
                         $itemsToGroup[$item] = [
                             'Group'     => $title,
                             'Priority'  => $priority !== null ? $priority : $menuSort,
@@ -154,6 +174,10 @@ class GroupedCMSMenu extends Extension
                 $item->Group    = $itemsToGroup[$code]['Group'];
                 $item->Priority = $itemsToGroup[$code]['Priority'];
                 $item->SortOrder = $itemsToGroup[$code]['SortOrder'];
+                if (isset($itemsToGroup[$code]['SubGroup'])) {
+                    $item->SubGroup = $itemsToGroup[$code]['SubGroup'];
+                    $item->SubSort = $itemsToGroup[$code]['SubSort'];
+                }
             } else {
                 $item->Group    = $code;
                 $item->Priority = is_numeric($item->MenuItem->priority) ? $item->MenuItem->priority : -1;
@@ -186,6 +210,9 @@ class GroupedCMSMenu extends Extension
                 $sorted = $config->get('menu_groups_alphabetical_sorting')
                     ? $children->sort('Title')
                     : $children->sort('SortOrder');
+                if (!empty($subGroups[$group])) {
+                    $sorted = $this->nestSubGroups($sorted, (string) $group, $code, $subGroups[$group]);
+                }
 
                 $row = ArrayData::create([
                     'Title'       => $label,
@@ -220,6 +247,114 @@ class GroupedCMSMenu extends Extension
         }
 
         return $result;
+    }
+
+    /**
+     * The menu codes a sub-group lists. One level of nesting is supported: a sub-group's
+     * `items` are menu codes only, and anything else is refused here rather than drawn badly.
+     *
+     * @throws \InvalidArgumentException for a sub-group without items, or nested deeper.
+     */
+    public static function subGroupItems(string $group, string $subGroup, $settings): array
+    {
+        if (!is_array($settings) || !array_key_exists('items', $settings)) {
+            throw new \InvalidArgumentException(sprintf(
+                'menu_groups: "%s / %s" is read as a sub-group, so it needs an `items:` list of menu codes.',
+                $group,
+                $subGroup
+            ));
+        }
+        $codes = [];
+        foreach ((array) $settings['items'] as $key => $code) {
+            if (!is_numeric($key) || !is_string($code)) {
+                throw new \InvalidArgumentException(sprintf(
+                    'menu_groups: "%s / %s" holds a nested group. One level of sub-groups is supported: '
+                    . 'a sub-group\'s items must be menu codes.',
+                    $group,
+                    $subGroup
+                ));
+            }
+            $codes[] = $code;
+        }
+
+        return $codes;
+    }
+
+    /**
+     * Folds a group's entries into its sub-groups. Each sub-group takes the place of its first
+     * entry in the group's order; a sub-group left with one visible entry is shown as that entry,
+     * as a one-entry group is. Counts and "you are here" carry up to the sub-group's row.
+     */
+    protected function nestSubGroups(ArrayList $sorted, string $group, string $groupCode, array $settings): ArrayList
+    {
+        $alphabetical = (bool) LeftAndMain::config()->get('menu_groups_alphabetical_sorting');
+        $members = [];
+        foreach ($sorted as $child) {
+            if ($child->SubGroup !== null && $child->SubGroup !== '') {
+                $members[$child->SubGroup][] = $child;
+            }
+        }
+
+        $result = ArrayList::create();
+        $placed = [];
+        foreach ($sorted as $child) {
+            $sub = $child->SubGroup;
+            if ($sub === null || $sub === '') {
+                $result->push($child);
+                continue;
+            }
+            if (isset($placed[$sub])) {
+                continue;
+            }
+            $placed[$sub] = true;
+            $entries = ArrayList::create($members[$sub]);
+            $entries = $alphabetical ? $entries->sort('Title') : $entries->sort('SubSort');
+            if (count($entries) === 1) {
+                $result->push($entries->First());
+                continue;
+            }
+            $subSettings = isset($settings[$sub]) ? (array) $settings[$sub] : [];
+            $result->push($this->subGroupRow($sub, $group, $groupCode, $subSettings, $entries));
+        }
+
+        return $alphabetical ? $result->sort('Title') : $result;
+    }
+
+    /**
+     * The row a sub-group draws: its title, the link of its first entry (used in the collapsed
+     * rail), its entries' summed count and the current state of any of them.
+     */
+    protected function subGroupRow(string $sub, string $group, string $groupCode, array $settings, ArrayList $entries): ArrayData
+    {
+        $code = $groupCode . '__' . static::groupCode($sub);
+        $active = false;
+        $badge = 0;
+        $badgeTone = '';
+        foreach ($entries as $entry) {
+            if ($entry->LinkingMode == 'current') {
+                $active = true;
+            }
+            if (is_numeric($entry->BadgeValue)) {
+                $badge += (int) $entry->BadgeValue;
+            }
+            if ($entry->BadgeTone && ($badgeTone === '' || $entry->BadgeTone === 'alert')) {
+                $badgeTone = $entry->BadgeTone;
+            }
+        }
+
+        return ArrayData::create([
+            'IsSubGroup'  => true,
+            'Title'       => _t('GroupedCmsMenuLabel.' . $code, $sub),
+            'Code'        => DBField::create_field('Text', $code),
+            'Link'        => $entries->First()->Link,
+            'Icon'        => !empty($settings['icon_class']) ? (string) $settings['icon_class'] : '',
+            'LinkingMode' => $active ? 'current' : '',
+            'Badge'       => $badge > 0 ? (string) $badge : '',
+            'BadgeValue'  => $badge > 0 ? $badge : null,
+            'BadgeTone'   => $badge > 0 ? $badgeTone : '',
+            'SortOrder'   => $entries->First()->SortOrder,
+            'Children'    => $entries,
+        ]);
     }
 
     /**

@@ -29,7 +29,7 @@
         </a>
         <% if $Children %>
           <ul class="branded-menu branded-menu--child" id="Menu-{$Code}-children">
-            <% loop $Children %>
+            <% loop $Children %><% if $IsSubGroup %><% include Otago\GroupedCMS\Includes\SubGroup %><% else %>
               <li class="branded-menu__list-item $LinkingMode $FirstLast" id="Menu-{$Code}"<% if $AlsoActivePaths %> data-also-active="{$AlsoActivePaths.ATT}"<% end_if %>>
                 <a href="{$Link}" $AttributesHTML>
                   <% if $IconClass %>
@@ -42,7 +42,7 @@
                   <span class="text"><% if $SectionTitle %>$SectionTitle<% else %>$Title<% end_if %></span>
                   <% if $Badge %><span class="branded-menu__badge<% if $BadgeTone %> branded-menu__badge--{$BadgeTone}<% end_if %>">{$Badge}</span><% end_if %>
                 </a>
-              </li>
+              </li><% end_if %>
             <% end_loop %>
           </ul>
         <% end_if %>

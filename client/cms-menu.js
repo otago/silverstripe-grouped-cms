@@ -77,6 +77,7 @@
     var $groups = $menu.find('.branded-menu__list-item--children');
     var activeGroup = null;
     var activeChild = null;
+    var activeSub = null;
     var pathname = window.location.pathname;
     var bestLen = 0;
 
@@ -94,7 +95,7 @@
     // Pass 2: URL matching — runs unconditionally to resolve the active child.
     $groups.each(function () {
       $(this)
-        .find('.branded-menu--child a[href]')
+        .find('.branded-menu--child .branded-menu__list-item:not(.branded-menu__subgroup) > a[href]')
         .each(function () {
           var link = this;
           var $item = $(link).closest('.branded-menu__list-item');
@@ -118,6 +119,7 @@
               bestLen = linkPath.length;
               activeChild = $item[0];
               activeGroup = $(link).closest('.branded-menu__list-item--children')[0];
+              activeSub = $(link).closest('.branded-menu__subgroup')[0] || null;
             }
           });
         });
@@ -147,6 +149,18 @@
       }
     });
 
+    // Sub-groups: the one holding the page is open (and carries .current); the others
+    // follow the remembered state, or close as the groups do.
+    $menu.find('.branded-menu__subgroup').each(function () {
+      if (this === activeSub) {
+        setOpened(this, true);
+      } else if (rememberOpen) {
+        setOpened(this, remembered.indexOf($(this).attr('data-group')) !== -1);
+      } else if (activeSub || activeGroup) {
+        setOpened(this, false);
+      }
+    });
+
     // Sync child .current — SS only sets it on HTTP render, not on PJAX.
     // Use URL matching to fill the gap whenever we have a match.
     if (bestLen > 0) {
@@ -154,10 +168,16 @@
       if (activeChild) {
         $(activeChild).addClass('current');
       }
+      if (activeSub) {
+        $(activeSub).addClass('current');
+      }
     }
 
     if (menuOption($menu, 'group-in-title')) {
-      showGroupInTitle(activeGroup ? $(activeGroup).children('a').first().find('.text').first().text().trim() : '');
+      var labels = [];
+      if (activeGroup) labels.push($(activeGroup).children('a').first().find('.text').first().text().trim());
+      if (activeGroup && activeSub) labels.push($(activeSub).children('a').first().find('.text').first().text().trim());
+      showGroupInTitle(labels);
     }
     revealCurrent($menu);
   }
@@ -165,17 +185,24 @@
   // ── The group's name above the section's title, in the page header ────────
   // The header is the section's own CMSBreadcrumbs; PJAX replaces it, and every PJAX load
   // runs a sync, so the name is put back each time.
-  function showGroupInTitle(label) {
+  // With sub-groups the chain is "Group / Sub-group / Section".
+  function showGroupInTitle(labels) {
+    if (typeof labels === 'string') labels = labels ? [labels] : [];
+    labels = (labels || []).filter(function (l) {
+      return !!l;
+    });
     $('.cms-content .cms-content-header .breadcrumbs-wrapper').each(function () {
       var $w = $(this);
       $w.children('.grouped-cms-crumb, .grouped-cms-sep').remove();
-      if (!label) return;
+      if (!labels.length) return;
       var $first = $w.children('.crumb').first();
-      if ($first.length && $first.text().trim() === label) return;
-      $w.prepend(
-        $('<span class="crumb grouped-cms-crumb"></span>').text(label),
-        $('<span class="sep grouped-cms-sep">/</span>')
-      );
+      if ($first.length && $first.text().trim() === labels[0]) return;
+      var parts = [];
+      labels.forEach(function (label) {
+        parts.push($('<span class="crumb grouped-cms-crumb"></span>').text(label));
+        parts.push($('<span class="sep grouped-cms-sep">/</span>'));
+      });
+      $w.prepend(parts);
     });
   }
 
@@ -292,6 +319,27 @@
         setOpened($group[0], open);
         if (this.closest('.branded-menu').attr('data-remember-open') === '1') {
           rememberGroup($group.attr('data-group'), open);
+        }
+      },
+    });
+
+    // A sub-group header opens and closes its sub-group, like a group header. In the
+    // collapsed rail it opens its first entry.
+    $('.cms-menu__list li.branded-menu__subgroup > a').entwine({
+      onclick: function (e) {
+        if (this.closest('.cms-menu').hasClass('collapsed')) {
+          this._super(e);
+          return;
+        }
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) {
+          return;
+        }
+        e.preventDefault();
+        var $sub = this.parent();
+        var open = !$sub.hasClass('opened');
+        setOpened($sub[0], open);
+        if (this.closest('.cms-menu__list').attr('data-remember-open') === '1') {
+          rememberGroup($sub.attr('data-group'), open);
         }
       },
     });
